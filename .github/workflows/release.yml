@@ -33,7 +33,10 @@ jobs:
       - name: Verify workspace
         run: pnpm verify
       - name: Pack release artifact
-        run: pnpm --filter durable-webhook-kit pack --pack-destination ../../release-artifacts
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/release-artifacts"
+          pnpm --filter durable-webhook-kit pack \
+            --pack-destination "$GITHUB_WORKSPACE/release-artifacts"
       - name: Publish to npm when configured
         if: env.NODE_AUTH_TOKEN != ''
         env:
