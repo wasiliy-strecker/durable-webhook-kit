@@ -38,6 +38,9 @@ retry scheduling, and the persistence boundary used by workers.
 See the [core delivery contract](docs/core-contract.md) for exact headers,
 retryable responses, and at-least-once semantics.
 
+The [PostgreSQL store](docs/postgres-store.md) documents idempotent enqueue,
+`SKIP LOCKED` leasing, attempt history, and dead-delivery replay.
+
 ## Development
 
 Requirements are Node.js 22.12 or newer, pnpm 11, and Docker for PostgreSQL
@@ -48,6 +51,7 @@ corepack enable
 pnpm install --frozen-lockfile
 pnpm verify
 docker compose up -d postgres
+pnpm test:integration
 ```
 
 ## License

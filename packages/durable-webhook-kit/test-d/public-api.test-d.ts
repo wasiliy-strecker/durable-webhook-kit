@@ -1,4 +1,5 @@
 import { expectAssignable, expectType } from 'tsd'
+import type { Pool } from 'pg'
 
 import {
   calculateRetryDecision,
@@ -9,6 +10,12 @@ import {
   type JsonValue,
   type WebhookEvent,
 } from 'durable-webhook-kit'
+import {
+  POSTGRES_SCHEMA_VERSION,
+  PostgresDeliveryStore,
+  PostgresDeliveryStoreError,
+  runPostgresMigrations,
+} from 'durable-webhook-kit/postgres'
 
 interface OrderPayload {
   readonly amount: number
@@ -44,4 +51,12 @@ expectAssignable<Promise<readonly unknown[]>>(
     now: new Date(),
     workerId: 'worker-1',
   }),
+)
+
+declare const pool: Pool
+expectAssignable<DeliveryStore>(new PostgresDeliveryStore(pool))
+expectType<1>(POSTGRES_SCHEMA_VERSION)
+expectType<Promise<void>>(runPostgresMigrations(pool))
+expectAssignable<Error>(
+  new PostgresDeliveryStoreError('invalid-input', 'Invalid input'),
 )
