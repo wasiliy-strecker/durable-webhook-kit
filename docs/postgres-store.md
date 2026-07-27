@@ -34,9 +34,13 @@ destinations, but its type and canonical bytes cannot change.
 
 ## Lease model
 
-Claims use `FOR UPDATE SKIP LOCKED`. A claim selects at most one delivery for a
-destination, which preserves per-destination backpressure while allowing
-different destinations to progress in parallel.
+Claims lock destination rows with `FOR UPDATE SKIP LOCKED`, then select
+candidates in a second statement inside the same transaction. That second
+statement gets a fresh `READ COMMITTED` snapshot, so a worker that acquires a
+destination just after another transaction commits still observes its new
+active lease. A claim selects at most one delivery per destination, preserving
+per-destination backpressure while different destinations progress in
+parallel.
 
 A completion is accepted only while the worker still owns an unexpired lease.
 Expired work can be reclaimed. A late worker receives `lease-lost` and cannot

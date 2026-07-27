@@ -8,7 +8,7 @@ The `v0.1.0` contract will make its guarantees explicit: PostgreSQL is the
 single durable source, delivery is at least once, and receivers use a stable
 webhook ID to make repeated attempts idempotent.
 
-## Planned shape
+## Architecture
 
 ```text
 Node application
@@ -25,9 +25,10 @@ Bounded worker → SSRF-safe HTTP transport → signed destination request
           └─ permanent / exhausted → dead
 ```
 
-The repository will include the reusable package, a Fastify control plane, a
-React operations console, deterministic receiver profiles, and executable
-failure evidence.
+The reusable library and its PostgreSQL and worker adapters are implemented.
+A Fastify control plane, React operations console, deterministic receiver
+profiles, and executable end-to-end failure evidence complete the reference
+application.
 
 ## Core contract
 
@@ -40,6 +41,10 @@ retryable responses, and at-least-once semantics.
 
 The [PostgreSQL store](docs/postgres-store.md) documents idempotent enqueue,
 `SKIP LOCKED` leasing, attempt history, and dead-delivery replay.
+
+The [worker and transport contract](docs/worker-and-transport.md) covers
+failure decisions, graceful shutdown, destination isolation, and the
+deny-by-default SSRF boundary.
 
 ## Development
 
