@@ -16,6 +16,17 @@ import {
   PostgresDeliveryStoreError,
   runPostgresMigrations,
 } from 'durable-webhook-kit/postgres'
+import {
+  HttpWebhookTransport,
+  WebhookDeliveryWorker,
+  type DeliveryTransport,
+  type DestinationProvider,
+} from 'durable-webhook-kit/worker'
+import {
+  ManualClock,
+  ScriptedDeliveryTransport,
+  StaticDestinationProvider,
+} from 'durable-webhook-kit/testkit'
 
 interface OrderPayload {
   readonly amount: number
@@ -60,3 +71,18 @@ expectType<Promise<void>>(runPostgresMigrations(pool))
 expectAssignable<Error>(
   new PostgresDeliveryStoreError('invalid-input', 'Invalid input'),
 )
+
+declare const destinations: DestinationProvider
+declare const transport: DeliveryTransport
+expectAssignable<WebhookDeliveryWorker>(
+  new WebhookDeliveryWorker({
+    destinations,
+    store,
+    transport,
+    workerId: 'worker-1',
+  }),
+)
+expectAssignable<DeliveryTransport>(new HttpWebhookTransport())
+expectAssignable<DestinationProvider>(new StaticDestinationProvider())
+expectAssignable<DeliveryTransport>(new ScriptedDeliveryTransport())
+expectType<Date>(new ManualClock().now())

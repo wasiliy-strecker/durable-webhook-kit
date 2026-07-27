@@ -60,6 +60,10 @@ interface AttemptRow extends QueryResultRow {
   worker_id: string
 }
 
+interface DestinationRow extends QueryResultRow {
+  id: string
+}
+
 const deliveryColumns = `
   d.id,
   d.event_id,
@@ -232,9 +236,9 @@ export class PostgresDeliveryStore implements DeliveryStore {
   ): Promise<readonly ClaimedDelivery[]> {
     validateClaimInput(input)
     const leaseExpiresAt = new Date(input.now.getTime() + input.leaseDurationMs)
-    const result = await this.pool.query<DeliveryRow>(
-      `WITH locked_destinations AS (
-         SELECT destination.id
+    const rows = await this.withTransaction(async (client) => {
+      const lockedDestinations = await client.query<DestinationRow>(
+        `SELECT destination.id
          FROM webhook_destinations destination
          WHERE EXISTS (
            SELECT 1
@@ -254,71 +258,87 @@ export class PostgresDeliveryStore implements DeliveryStore {
              AND active.lease_expires_at > $1
          )
          ORDER BY destination.id
-         FOR UPDATE SKIP LOCKED
-         LIMIT $2
-       ),
-       candidates AS (
-         SELECT candidate.id
-         FROM locked_destinations destination
-         CROSS JOIN LATERAL (
-           SELECT delivery.id
-           FROM webhook_deliveries delivery
-           WHERE delivery.destination_id = destination.id
-             AND (
-               (
-                 delivery.status = 'pending'
-                 AND delivery.next_attempt_at <= $1
+         FOR UPDATE OF destination SKIP LOCKED
+         LIMIT $2`,
+        [input.now, input.limit],
+      )
+      const destinationIds = lockedDestinations.rows.map(({ id }) => id)
+      if (destinationIds.length === 0) {
+        return [] as DeliveryRow[]
+      }
+
+      const claimed = await client.query<DeliveryRow>(
+        `WITH candidates AS (
+           SELECT candidate.id
+           FROM unnest($4::text[]) AS locked_destination(id)
+           CROSS JOIN LATERAL (
+             SELECT delivery.id
+             FROM webhook_deliveries delivery
+             WHERE delivery.destination_id = locked_destination.id
+               AND (
+                 (
+                   delivery.status = 'pending'
+                   AND delivery.next_attempt_at <= $1
+                 )
+                 OR
+                 (
+                   delivery.status = 'leased'
+                   AND delivery.lease_expires_at <= $1
+                 )
                )
-               OR
-               (
-                 delivery.status = 'leased'
-                 AND delivery.lease_expires_at <= $1
+               AND NOT EXISTS (
+                 SELECT 1
+                 FROM webhook_deliveries active
+                 WHERE active.destination_id = locked_destination.id
+                   AND active.status = 'leased'
+                   AND active.lease_expires_at > $1
                )
-             )
-           ORDER BY
-             delivery.next_attempt_at,
-             delivery.created_at,
-             delivery.id
-           FOR UPDATE SKIP LOCKED
-           LIMIT 1
-         ) candidate
-       ),
-       claimed AS (
-         UPDATE webhook_deliveries delivery
-         SET
-           status = 'leased',
-           lease_owner = $3,
-           lease_expires_at = $4,
-           updated_at = $1
-         FROM candidates
-         WHERE delivery.id = candidates.id
-         RETURNING delivery.*
-       )
-       SELECT
-         claimed.id,
-         claimed.event_id,
-         claimed.destination_id,
-         claimed.idempotency_key,
-         claimed.status,
-         claimed.attempt_count,
-         claimed.next_attempt_at,
-         claimed.lease_owner,
-         claimed.lease_expires_at,
-         claimed.last_error_code,
-         claimed.created_at,
-         claimed.updated_at,
-         event.type AS event_type,
-         event.occurred_at,
-         event.payload,
-         event.body
-       FROM claimed
-       JOIN webhook_events event ON event.id = claimed.event_id
-       ORDER BY claimed.destination_id`,
-      [input.now, input.limit, input.workerId, leaseExpiresAt],
-    )
+             ORDER BY
+               delivery.next_attempt_at,
+               delivery.created_at,
+               delivery.id
+             FOR UPDATE SKIP LOCKED
+             LIMIT 1
+           ) candidate
+         ),
+         claimed AS (
+           UPDATE webhook_deliveries delivery
+           SET
+             status = 'leased',
+             lease_owner = $2,
+             lease_expires_at = $3,
+             updated_at = $1
+           FROM candidates
+           WHERE delivery.id = candidates.id
+           RETURNING delivery.*
+         )
+         SELECT
+           claimed.id,
+           claimed.event_id,
+           claimed.destination_id,
+           claimed.idempotency_key,
+           claimed.status,
+           claimed.attempt_count,
+           claimed.next_attempt_at,
+           claimed.lease_owner,
+           claimed.lease_expires_at,
+           claimed.last_error_code,
+           claimed.created_at,
+           claimed.updated_at,
+           event.type AS event_type,
+           event.occurred_at,
+           event.payload,
+           event.body
+         FROM claimed
+         JOIN webhook_events event ON event.id = claimed.event_id
+         ORDER BY claimed.destination_id`,
+        [input.now, input.workerId, leaseExpiresAt, destinationIds],
+      )
+      return claimed.rows
+    })
 
     return Object.freeze(
-      result.rows.map((row) => {
+      rows.map((row) => {
         const delivery = mapDelivery(row)
         if (
           delivery.status !== 'leased' ||
