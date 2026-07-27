@@ -1,0 +1,26 @@
+{
+  "name": "@durable-webhook-kit/control-plane",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsup src/start.ts --format esm --sourcemap --clean",
+    "dev": "tsx watch src/start.ts",
+    "start": "node dist/start.js",
+    "test": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@fastify/static": "10.1.2",
+    "@fastify/swagger": "9.8.1",
+    "@fastify/swagger-ui": "6.1.0",
+    "durable-webhook-kit": "workspace:*",
+    "fastify": "5.10.0",
+    "fastify-raw-body": "5.0.0",
+    "pg": "8.22.0"
+  },
+  "devDependencies": {
+    "@types/pg": "8.20.0",
+    "tsx": "4.23.1"
+  }
+}
