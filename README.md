@@ -29,6 +29,15 @@ The repository will include the reusable package, a Fastify control plane, a
 React operations console, deterministic receiver profiles, and executable
 failure evidence.
 
+## Core contract
+
+The package currently defines canonical event serialization, HMAC-SHA256
+signatures, timestamp verification, HTTP failure classification, full-jitter
+retry scheduling, and the persistence boundary used by workers.
+
+See the [core delivery contract](docs/core-contract.md) for exact headers,
+retryable responses, and at-least-once semantics.
+
 ## Development
 
 Requirements are Node.js 22.12 or newer, pnpm 11, and Docker for PostgreSQL

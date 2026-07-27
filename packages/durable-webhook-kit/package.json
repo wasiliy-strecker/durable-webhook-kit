@@ -37,6 +37,8 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --sourcemap --clean",
     "pack:check": "publint && attw --pack .",
+    "test": "vitest run --coverage",
+    "test:types": "tsd",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   }
 }
