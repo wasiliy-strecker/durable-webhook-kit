@@ -1,0 +1,32 @@
+{
+  "name": "durable-webhook-kit-workspace",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Durable outbound webhook delivery for Node.js",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@11.13.1",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "pnpm --filter durable-webhook-kit build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "pack:check": "pnpm --filter durable-webhook-kit pack:check",
+    "typecheck": "pnpm --filter durable-webhook-kit typecheck",
+    "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build && pnpm pack:check"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@eslint/js": "9.39.2",
+    "@types/node": "22.20.1",
+    "eslint": "9.39.2",
+    "prettier": "3.9.5",
+    "publint": "0.3.21",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.64.0"
+  }
+}
