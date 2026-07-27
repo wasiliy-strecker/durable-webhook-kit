@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "pack:check": "pnpm --filter durable-webhook-kit pack:check",
     "test": "pnpm --filter durable-webhook-kit test",
+    "test:integration": "pnpm --filter durable-webhook-kit test:integration",
     "test:types": "pnpm --filter durable-webhook-kit test:types",
     "typecheck": "pnpm --filter durable-webhook-kit typecheck",
     "verify": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:types && pnpm pack:check"
