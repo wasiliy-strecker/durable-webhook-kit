@@ -92,7 +92,7 @@
     "pg": "8.22.0"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "12.0.4",
-    "@types/pg": "8.20.0"
+    "@testcontainers/postgresql": "12.1.0",
+    "@types/pg": "8.20.4"
   }
 }
